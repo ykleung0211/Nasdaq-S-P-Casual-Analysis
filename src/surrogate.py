@@ -68,6 +68,10 @@ def run_surrogate_test(
     """
     if method not in ALL_METHODS:
         raise ValueError(f"Invalid surrogate method '{method}'. Must be one of {ALL_METHODS}.")
+    if n_surrogates < 1:
+        raise ValueError("n_surrogates must be at least 1.")
+    if block_len is not None and block_len < 1:
+        raise ValueError("block_len must be at least 1.")
 
     rng = make_rng(seed)
     x = np.asarray(series_one)

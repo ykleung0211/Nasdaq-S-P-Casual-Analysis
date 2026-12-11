@@ -52,6 +52,11 @@ from .surrogate import (
     print_surrogate_summary,
     run_surrogate_test,
 )
+from .dfa import (
+    default_scales,
+    dfa_exponent,
+    dfa_fluctuation,
+)
 from .plotting import (
     plot_ccm_convergence,
     plot_ccm_heatmap,
@@ -117,4 +122,7 @@ __all__= [
     "plot_te_heatmap",
     "AnalysisConfig",
     "run_analysis_pipeline",
+    "default_scales",
+    "dfa_exponent",
+    "dfa_fluctuation",
 ]

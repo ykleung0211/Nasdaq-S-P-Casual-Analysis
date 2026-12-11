@@ -7,6 +7,12 @@ import numpy as np
 
 def default_scales(n_obs: int, n_scales: int = 12, min_scale: int = 10) -> np.ndarray:
     """Log-spaced window sizes from min_scale up to n_obs / 4."""
+    if n_scales < 1:
+        raise ValueError("n_scales must be at least 1.")
+    if min_scale < 2:
+        raise ValueError("min_scale must be at least 2.")
+    if n_obs < 4 * min_scale:
+        raise ValueError(f"Need n_obs >= 4 * min_scale ({4 * min_scale}), got {n_obs}.")
     scales = np.logspace(np.log10(min_scale), np.log10(n_obs / 4), n_scales)
     return np.unique(scales.astype(int))
 
@@ -19,8 +25,12 @@ def dfa_fluctuation(x, scales, order: int = 1) -> np.ndarray:
     F(s) is the root-mean-square of the leftover residuals over all windows.
     Windows are cut from both ends of the series so that no data are wasted.
     """
+    if order < 0:
+        raise ValueError("order must be non-negative.")
     values = np.asarray(x, dtype=float)
     values = values[~np.isnan(values)]
+    if values.size == 0:
+        raise ValueError("Input series must contain at least one non-NaN value.")
     profile = np.cumsum(values - values.mean())
     n_obs = len(profile)
 

@@ -47,6 +47,14 @@ class PreprocessingConfig:
             raise ValueError("Gaussian smoothing needs smoothing_window.")
         if self.smoothing_sigma is not None and self.smoothing_method != "gaussian":
             raise ValueError("smoothing_sigma only applies to gaussian smoothing.")
+        if self.smoothing_sigma is not None and self.smoothing_sigma <= 0:
+            raise ValueError("smoothing_sigma must be positive.")
+        if self.base_representation not in ("raw", "returns", "log_returns"):
+            raise ValueError(f"Unknown base_representation: {self.base_representation!r}")
+        if self.downsample_step is not None and self.downsample_step < 1:
+            raise ValueError("downsample_step must be at least 1.")
+        if self.downsample_step is not None and self.downsample_freq is not None:
+            raise ValueError("Set downsample_step or downsample_freq, not both.")
 
 @dataclass(frozen=True)
 class PreprocessingResult:

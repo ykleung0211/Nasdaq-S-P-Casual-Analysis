@@ -49,7 +49,7 @@ class AnalysisConfig:
         alignment_mode: How to align series for Granger/TE/CCM. Either
             "common_index" (intersect on shared index) or "dtw_warped"
             (re-express series_two on series_one's timeline via DTW).
-            Note: alignment only happens if run_dtw is True.
+            Note: setting alignment_mode="dtw_warped" computes DTW even if run_dtw is False.
         run_granger: Whether to run Granger causality tests.
         granger_maxlag: Maximum lag for Granger tests.
         run_granger_surrogates: Whether to run surrogate tests for Granger.
@@ -157,7 +157,7 @@ def _run_metric_surrogates(
     label_two: str,
     summary: dict[str, object],
     config: AnalysisConfig,
-) -> None:
+) -> dict[str, dict[str, object]]:
     methods = _resolve_surrogate_methods(config.surrogate_method)
     if metric_name == "TE":
         embed_dims = list(range(2, max(2, config.te_max_embed_dim) + 1))
@@ -167,28 +167,32 @@ def _run_metric_surrogates(
         lags = list(range(1, max(1, config.ccm_max_lag) + 1))
     grid_note = f"max over grid: embed_dim {embed_dims[0]}-{embed_dims[-1]}, lag {lags[0]}-{lags[-1]}"
 
-    def _run_metric(direction_label: str, score_index: int) -> None:
+    def _run_metric(direction_label: str, score_index: int) -> dict[str, object]:
+        if score_index == 0:
+            base_x, base_y = series_one.values, series_two.values
+        else:
+            base_x, base_y = series_two.values, series_one.values
         if metric_name == "TE":
-            if score_index == 0:
-                base_x, base_y = series_one.values, series_two.values
-            else:
-                base_x, base_y = series_two.values, series_one.values
             real_func = lambda x, y: best_te_score(x, y, embed_dims, lags)
         else:
-            base_x, base_y = series_one.values, series_two.values
-            real_func = lambda x, y: best_ccm_score(x, y, embed_dims, lags, score_index)
+            real_func = lambda x, y: best_ccm_score(x, y, embed_dims, lags, 0)
 
+        by_method: dict[str, object] = {}
         for method in methods:
             result = run_surrogate_test(
                 real_func, base_x, base_y,
                 n_surrogates=config.n_surrogates, method=method, seed=config.surrogate_seed, block_len=config.bootstrap_block_len,
             )
             print_surrogate_summary(metric_name, f"{direction_label} ({grid_note})", result, verbose=True)
+            by_method[method] = result
+        return by_method
 
+    collected: dict[str, dict[str, object]] = {}
     if isinstance(summary.get("one_to_two"), dict):
-        _run_metric(f"{label_one} -> {label_two}", 0)
+        collected["one_to_two"] = _run_metric(f"{label_one} -> {label_two}", 0)
     if isinstance(summary.get("two_to_one"), dict):
-        _run_metric(f"{label_two} -> {label_one}", 1)
+        collected["two_to_one"] = _run_metric(f"{label_two} -> {label_one}", 1)
+    return collected
 
 def _granger_block_len(n: int, maxlag: int, config: AnalysisConfig) -> int:
     """Block length for Granger block bootstrap: never shorter than 3 x maxlag."""
@@ -207,13 +211,14 @@ def _run_granger_surrogates(
     label_two: str,
     maxlag: int,
     config: AnalysisConfig,
-) -> None:
+) -> dict[str, dict[str, object]]:
     if not config.run_granger_surrogates:
-        return
+        return {}
 
     methods = _resolve_surrogate_methods(config.surrogate_method)
 
-    def _run_direction(direction_label: str, target: pd.Series, source: pd.Series) -> None:
+    def _run_direction(direction_label: str, target: pd.Series, source: pd.Series) -> dict[str, object]:
+        by_method: dict[str, object] = {}
         for method in methods:
             result = run_surrogate_test(
                 lambda shuffled_source, fixed_target: granger_direction_score(
@@ -229,9 +234,13 @@ def _run_granger_surrogates(
                 block_len=_granger_block_len(len(source), maxlag, config),
             )
             print_surrogate_summary("Granger", f"{direction_label} (maxlag={maxlag})", result, verbose=True)
+            by_method[method] = result
+        return by_method
 
-    _run_direction(f"{label_one} -> {label_two}", series_two, series_one)
-    _run_direction(f"{label_two} -> {label_one}", series_one, series_two)
+    return {
+        "one_to_two": _run_direction(f"{label_one} -> {label_two}", series_two, series_one),
+        "two_to_one": _run_direction(f"{label_two} -> {label_one}", series_one, series_two),
+    }
 
 
 def _best_ccm_params_from_summary(summary: dict[str, object], fallback_embed_dim: int, fallback_lag: int) -> tuple[int, int]:
@@ -377,8 +386,11 @@ def run_analysis_pipeline(
         plot_dtw_alignment(processed_one, processed_two, dtw_alignment, processed_label_one, processed_label_two)
     
     granger_report = None
+    granger_surrogates: dict[str, dict[str, object]] = {}
     te_summary: dict[str, object] = {"one_to_two": None, "two_to_one": None}
+    te_surrogates: dict[str, dict[str, object]] = {}
     ccm_summary: dict[str, object] = {"one_to_two": None, "two_to_one": None}
+    ccm_surrogates: dict[str, dict[str, object]] = {}
 
     if config.run_granger:
         granger_report = run_granger_causality_report(
@@ -386,7 +398,7 @@ def run_analysis_pipeline(
             maxlag=config.granger_maxlag, verbose=True,
         )
         if config.run_granger_surrogates:
-            _run_granger_surrogates(
+            granger_surrogates = _run_granger_surrogates(
                 downstream_one, downstream_two, processed_label_one, processed_label_two,
                 config.granger_maxlag, config,
             )
@@ -402,7 +414,7 @@ def run_analysis_pipeline(
             te_grid, "transfer entropy", processed_label_one, processed_label_two, verbose=True,
         )
         if config.run_te_surrogates:
-            _run_metric_surrogates(
+            te_surrogates = _run_metric_surrogates(
                 "TE", downstream_one, downstream_two, processed_label_one, processed_label_two,
                 te_summary, config,
             )
@@ -439,7 +451,7 @@ def run_analysis_pipeline(
             )
 
         if config.run_ccm_surrogates:
-            _run_metric_surrogates(
+            ccm_surrogates = _run_metric_surrogates(
                 "CCM", downstream_one, downstream_two, processed_label_one, processed_label_two,
                 ccm_summary, config,
             )
@@ -459,4 +471,9 @@ def run_analysis_pipeline(
         "ccm_grid": ccm_grid,
         "ccm_summary": ccm_summary,
         "ccm_convergence": ccm_convergence,
+        "surrogates": {
+            "granger": granger_surrogates,
+            "te": te_surrogates,
+            "ccm": ccm_surrogates,
+        },
     }

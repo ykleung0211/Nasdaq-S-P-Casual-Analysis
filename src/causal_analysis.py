@@ -92,7 +92,9 @@ def warp_series_to_match(
         raise TypeError("warp_series_to_match expects pandas Series inputs.")
 
     x = pd.to_numeric(pd.Series(series_source), errors="coerce").dropna().to_numpy(dtype=float)
-    y = pd.to_numeric(pd.Series(series_target), errors="coerce").dropna().to_numpy(dtype=float)
+    # Keep the cleaned target's index so it stays the same length as the warped values.
+    target_clean = pd.to_numeric(pd.Series(series_target), errors="coerce").dropna()
+    y = target_clean.to_numpy(dtype=float)
     if x.ndim != 1 or y.ndim != 1:
         raise ValueError("Input series must be one-dimensional.")
     if x.size == 0 or y.size == 0:
@@ -131,7 +133,7 @@ def warp_series_to_match(
             nearest_idx = int(np.argmin(np.abs(path_target - j)))
             warped_values[j] = float(x[path_source[nearest_idx]])
 
-    warped = pd.Series(warped_values, index=pd.Series(series_target).index, name=getattr(series_source, "name", None))
+    warped = pd.Series(warped_values, index=target_clean.index, name=getattr(series_source, "name", None))
     return warped
 
 def _prepare_granger_frame(series_target: pd.Series, series_source: pd.Series) -> pd.DataFrame:
@@ -253,7 +255,7 @@ def run_granger_causality_report(
 
 def granger_strength(series_one: pd.Series, series_two: pd.Series, maxlag: int, verbose: bool = False) -> tuple[float, float]:
     """Return the max F-statistics for both Granger directions."""
-    report = run_granger_causality_report(series_one, series_two, maxlag=maxlag)
+    report = run_granger_causality_report(series_one, series_two, maxlag=maxlag, verbose=verbose)
     one_to_two = report["one_to_two"]
     two_to_one = report["two_to_one"]
     max_one_two = float(one_to_two["f_stat"].max()) if not one_to_two.empty else 0.0
