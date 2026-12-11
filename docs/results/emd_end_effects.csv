@@ -1,0 +1,16 @@
+method,component,n_imfs,edge_rmse,interior_rmse,edge_to_interior_ratio,max_edge_abs_err
+rilling,IMF1,3,0.037185,0.000525,70.8,0.213253
+rilling,IMF2,3,0.057777,0.008745,6.61,0.140832
+rilling,Residue,3,0.053315,0.0088,6.06,0.112021
+numpypad_edge,IMF1,3,0.024002,0.000555,43.23,0.097585
+numpypad_edge,IMF2,3,0.037888,0.00611,6.2,0.083431
+numpypad_edge,Residue,3,0.03713,0.00618,6.01,0.086603
+numpypad_median,IMF1,3,0.07388,0.00087,84.95,0.345286
+numpypad_median,IMF2,3,0.097612,0.013062,7.47,0.258016
+numpypad_median,Residue,3,0.08501,0.013267,6.41,0.168913
+numpypad_zero,IMF1,3,0.231266,0.001705,135.65,1.446589
+numpypad_zero,IMF2,3,0.292847,0.047412,6.18,1.42552
+numpypad_zero,Residue,3,0.213463,0.047204,4.52,0.519657
+mirror_ext_10pct,IMF1,4,0.1654,0.001324,124.88,0.574998
+mirror_ext_10pct,IMF2,4,0.694484,0.244321,2.84,1.661251
+mirror_ext_10pct,Residue,4,0.659319,0.244711,2.69,1.089847

@@ -9,7 +9,11 @@ __pycache__/
 # Virtual environments
 venv/
 .venv/
+.venv-1/
 env/
+
+# Test caches
+.pytest_cache/
 
 # Environment variables
 .env
@@ -25,6 +29,10 @@ Thumbs.db
 # Data caches (yfinance can cache locally)
 *.csv
 !case_study/**/*.csv
+!docs/results/*.csv
+
+# Local private notes
+_private/
 
 # Distribution / packaging
 build/

@@ -1,9 +1,17 @@
 import os
+import sys
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
 from src.dfa import dfa_exponent, default_scales
 
 SAMPLES = {"full 2015-2024": ("2015-01-01", "2024-12-31"),

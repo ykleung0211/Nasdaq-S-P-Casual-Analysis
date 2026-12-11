@@ -1,0 +1,10 @@
+sample,series,n,alpha_order1,alpha_order2,shuffle_mean,shuffle_2.5%,shuffle_97.5%,outside_band
+full 2015-2024,SPX log return,2514,0.444,0.451,0.498,0.448,0.56,True
+full 2015-2024,SPX absolute return,2514,0.914,0.933,0.5,0.432,0.547,True
+full 2015-2024,VIX log change,2514,0.327,0.356,0.498,0.441,0.561,True
+calm 2017,SPX log return,251,0.43,0.452,0.501,0.356,0.656,False
+calm 2017,SPX absolute return,251,0.539,0.625,0.51,0.385,0.656,False
+calm 2017,VIX log change,251,0.301,0.37,0.487,0.325,0.623,True
+stress 2020,SPX log return,253,0.56,0.513,0.499,0.326,0.641,False
+stress 2020,SPX absolute return,253,1.219,0.986,0.499,0.37,0.616,True
+stress 2020,VIX log change,253,0.57,0.541,0.497,0.381,0.649,False
